@@ -1,0 +1,27 @@
+{
+  "name": "social_media_utility_lizard",
+  "version": "1.0.0",
+  "description": "V1 Playwright-powered utility for inspecting public social media pages.",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "linkedin": "node dist/linkedin-extract.js"
+  },
+  "keywords": [
+    "playwright",
+    "social-media",
+    "cli"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "playwright": "^1.53.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3"
+  }
+}
