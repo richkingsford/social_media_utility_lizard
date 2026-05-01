@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "lastUpdated": "2026-05-01T15:39:18.678Z",
+  "posts": [
+    {
+      "id": "panda-1",
+      "source": "imageUtility_panda",
+      "sourceIndex": 1,
+      "concept": "air pollution",
+      "selectedIdea": "Soot Covered Leaf",
+      "imagePath": "/generated/soot covered leaf.png",
+      "text": "A leaf coated in soot is one of the most honest visuals in environmental science — no graphs, no models, just a living surface that collected evidence. I use it to teach students that chemistry doesn't stay in the flask. It lands on things. It accumulates. What's an object you've used to make an invisible problem feel visible?",
+      "status": "posted",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\soot covered leaf.png",
+      "discardedAt": "2026-04-28T19:23:44.803Z",
+      "resetAt": "2026-04-29T00:00:00.000Z",
+      "draftedAt": "2026-04-29T14:57:52.857Z",
+      "postedAt": "2026-04-29T14:59:43.099Z"
+    },
+    {
+      "id": "panda-2",
+      "source": "imageUtility_panda",
+      "sourceIndex": 2,
+      "concept": "alcohol",
+      "selectedIdea": "Whiskey Tumbler Glass",
+      "imagePath": "/generated/whiskey tumbler glass.png",
+      "text": "Students hear 'alcohol' and think drinks. Hand them a whiskey glass and ask: why does this evaporate faster than water? Suddenly you're teaching vapor pressure, hydrogen bonding, and functional groups through one object they already have opinions about. What's a loaded word in your subject that you lean into instead of avoiding?",
+      "status": "posted",
+      "draftedAt": "2026-04-30T14:31:43.544Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\whiskey tumbler glass.png",
+      "postedAt": "2026-04-30T14:32:18.801Z"
+    },
+    {
+      "id": "panda-3",
+      "source": "imageUtility_panda",
+      "sourceIndex": 3,
+      "concept": "aldehyde",
+      "selectedIdea": "Vanilla Bean Pod",
+      "imagePath": "/generated/vanilla bean pod.png",
+      "text": "Vanillin is an aldehyde. That one sentence turns a forgettable functional group into something a student can smell from across the room. The best STEM teaching moments happen when a concept hijacks a sense the student wasn't expecting to use. What's a concept in your field that has a surprising sensory hook?",
+      "status": "posted",
+      "draftedAt": "2026-05-01T15:37:58.203Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\vanilla bean pod.png",
+      "postedAt": "2026-05-01T15:39:18.678Z"
+    }
+  ],
+  "history": [
+    {
+      "id": "panda-1",
+      "action": "draft-attempt-reset",
+      "at": "2026-04-28T18:41:04.379Z",
+      "attachedImage": null,
+      "preview": "A leaf coated in soot is one of the most honest visuals in environmental science — no graphs, no models, just a living s"
+    },
+    {
+      "id": "panda-1",
+      "action": "discarded-reset",
+      "at": "2026-04-28T19:23:44.803Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\soot covered leaf.png",
+      "preview": "A leaf coated in soot is one of the most honest visuals in environmental science — no graphs, no models, just a living s"
+    },
+    {
+      "id": "panda-1",
+      "action": "draft-reset",
+      "at": "2026-04-29T00:00:00.000Z",
+      "attachedImage": null,
+      "preview": "A leaf coated in soot is one of the most honest visuals in environmental science — no graphs, no models, just a living s"
+    },
+    {
+      "id": "panda-1",
+      "action": "drafted",
+      "at": "2026-04-29T14:57:52.857Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\soot covered leaf.png",
+      "preview": "A leaf coated in soot is one of the most honest visuals in environmental science — no graphs, no models, just a living s"
+    },
+    {
+      "id": "panda-1",
+      "action": "posted",
+      "at": "2026-04-29T14:59:43.099Z"
+    },
+    {
+      "id": "panda-2",
+      "action": "drafted",
+      "at": "2026-04-30T14:31:43.544Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\whiskey tumbler glass.png",
+      "preview": "Students hear 'alcohol' and think drinks. Hand them a whiskey glass and ask: why does this evaporate faster than water? "
+    },
+    {
+      "id": "panda-2",
+      "action": "posted",
+      "at": "2026-04-30T14:32:18.801Z"
+    },
+    {
+      "id": "panda-3",
+      "action": "drafted",
+      "at": "2026-05-01T15:37:58.203Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\vanilla bean pod.png",
+      "preview": "Vanillin is an aldehyde. That one sentence turns a forgettable functional group into something a student can smell from "
+    },
+    {
+      "id": "panda-3",
+      "action": "posted",
+      "at": "2026-05-01T15:39:18.678Z"
+    }
+  ]
+}

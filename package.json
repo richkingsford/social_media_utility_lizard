@@ -8,7 +8,10 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
-    "linkedin": "node dist/linkedin-extract.js"
+    "linkedin": "node dist/linkedin-extract.js",
+    "daily": "node scripts/daily-linkedin-post.mjs",
+    "daily:posted": "node scripts/daily-linkedin-post.mjs --mark-posted",
+    "daily:phase2": "node scripts/daily-phase2-comments.mjs --count=5"
   },
   "keywords": [
     "playwright",
