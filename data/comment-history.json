@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-05-06T16:58:17.112Z",
+  "lastUpdated": "2026-05-06T17:51:41.744Z",
   "comments": [
     {
       "id": "comment-1777407956174",
@@ -231,6 +231,41 @@
       "fingerprint": "feed detail update feed post stages learning stages learning 2 016 followers 2 016 followers 1w 1 week ago visible to anyone on or off linkedin something we ve been hearing more often from districts lately parents have b",
       "postPreview": "Feed detail update Feed post Stages Learning Stages Learning 2,016 followers 2,016 followers 1w • 1 week ago • Visible to anyone on or off LinkedIn Something we’ve been hearing more often from districts lately: parents have been increasingly vocal about limiting screen time in classrooms. In some cases, it’s coming up in meetings. In others, it’s showing up as more questions about how technology i",
       "comment": "\"limiting screen time in classrooms\" I agree about the AI changing the work students actually do. The useful test is whether the student leaves with better questions or better feedback, not just a cleaner first draft."
+    },
+    {
+      "id": "manual-comment-7454907072824909824",
+      "term": "education technology",
+      "status": "manual-reviewed",
+      "draftedAt": "2026-05-06T17:51:41.744Z",
+      "postedAt": null,
+      "fingerprint": "activity 7454907072824909824",
+      "activityId": "7454907072824909824",
+      "permalink": "https://www.linkedin.com/feed/update/urn:li:activity:7454907072824909824/",
+      "postPreview": "Feed post Lyle Dadian about too many tools, not enough impact, and districts asking what is actually working.",
+      "comment": "\"Too many tools. Not enough impact.\" I agree about making impact the center of the edtech audit. Usage data is only the first clue; the better evidence is whether a tool changed a classroom routine enough for teachers or students to behave differently."
+    },
+    {
+      "id": "manual-comment-7454909100162854913",
+      "term": "education technology",
+      "status": "manual-reviewed",
+      "draftedAt": "2026-05-06T17:51:41.744Z",
+      "postedAt": null,
+      "fingerprint": "activity 7454909100162854913",
+      "activityId": "7454909100162854913",
+      "permalink": "https://www.linkedin.com/feed/update/urn:li:activity:7454909100162854913/",
+      "postPreview": "Feed post Stages Learning about parent pushback on screen time and equating screen engagement with learning.",
+      "comment": "\"equate screen engagement with learning\" I agree about separating screen engagement from actual learning. The useful test is whether the technology helps a teacher notice, prompt, or extend student thinking, not whether it keeps the room busy."
+    },
+    {
+      "id": "manual-comment-pulse-nirav-rajput-20260506",
+      "term": "STEM education",
+      "status": "drafted",
+      "draftedAt": "2026-05-06T18:10:00.000Z",
+      "postedAt": null,
+      "fingerprint": "pulse from-tool-users-true-makers-hidden-gap-nobody-stem-education-rajput-35hsc",
+      "permalink": "https://www.linkedin.com/pulse/from-tool-users-true-makers-hidden-gap-nobody-stem-education-rajput-35hsc/",
+      "postPreview": "Nirav Rajput article about makerspaces failing when schools buy hardware without building teacher culture, pedagogy, and failure-tolerant learning routines.",
+      "comment": "\"We are not building the culture\" I agree about the culture gap behind makerspaces. The hardware only starts mattering when teachers have time to model iteration, evidence, and failure as normal parts of solving real problems."
     }
   ]
 }

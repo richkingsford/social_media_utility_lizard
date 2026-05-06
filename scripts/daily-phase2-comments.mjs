@@ -111,6 +111,25 @@ function fingerprint(text) {
   return normalize(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 220);
 }
 
+function activityIdFromUrl(url) {
+  return String(url ?? "").match(/activity:(\d+)/)?.[1] ?? null;
+}
+
+const postLikeButtonName = /(^|\b)(React\s+)?Like\b.*\bpost\b|^(React\s+)?Like$/i;
+
+function historyActivityIds(history) {
+  return new Set(
+    history.comments
+      .flatMap((entry) => [entry.activityId, activityIdFromUrl(entry.permalink)])
+      .filter(Boolean)
+      .map(String)
+  );
+}
+
+function historyFingerprints(history) {
+  return new Set(history.comments.map((entry) => entry.fingerprint).filter(Boolean));
+}
+
 async function playGong() {
   if (!existsSync(gongPath)) {
     console.warn(`Gong file not found at ${gongPath}`);
@@ -592,13 +611,16 @@ async function openSearch(page, searchTerm) {
 }
 
 async function findCandidateCard(page, history) {
-  const used = new Set(history.comments.map((entry) => entry.fingerprint).filter(Boolean));
+  const used = historyFingerprints(history);
+  const usedActivityIds = historyActivityIds(history);
   for (let scroll = 0; scroll < 18; scroll += 1) {
-    const candidate = await page.evaluate((usedFingerprints) => {
+    const candidate = await page.evaluate(({ usedFingerprints, usedActivities }) => {
       const normalizeText = (text) => (text || "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
       const fingerprintText = (text) => normalizeText(text).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 220);
+      const activityIdFromHref = (href) => String(href || "").match(/activity:(\d+)/)?.[1] ?? null;
       const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
       const usedSet = new Set(usedFingerprints);
+      const usedActivitySet = new Set(usedActivities);
 
       document.querySelectorAll("[data-codex-comment-candidate]").forEach((el) => {
         el.removeAttribute("data-codex-comment-candidate");
@@ -633,7 +655,9 @@ async function findCandidateCard(page, history) {
             .map((anchor) => anchor.href)
             .find((href) => /\/feed\/update\/urn:li:activity:\d+\/?/i.test(href));
           if (!permalink) return null;
-          return { el, text, fp, y: rect.y, permalink };
+          const activityId = activityIdFromHref(permalink);
+          if (activityId && usedActivitySet.has(activityId)) return null;
+          return { el, text, fp, y: rect.y, permalink, activityId };
         })
         .filter(Boolean)
         .sort((a, b) => a.y - b.y);
@@ -643,14 +667,14 @@ async function findCandidateCard(page, history) {
 
       const marker = `candidate-${Date.now()}-${Math.round(Math.random() * 100000)}`;
       chosen.el.setAttribute("data-codex-comment-candidate", marker);
-      return { marker, postText: chosen.text, fingerprint: chosen.fp, permalink: chosen.permalink };
-    }, Array.from(used));
+      return { marker, postText: chosen.text, fingerprint: chosen.fp, permalink: chosen.permalink, activityId: chosen.activityId };
+    }, { usedFingerprints: Array.from(used), usedActivities: Array.from(usedActivityIds) });
 
     if (candidate) {
       const card = page.locator(`[data-codex-comment-candidate="${candidate.marker}"]`).first();
       const commentButton = card.getByRole("button", { name: /comment/i }).first();
       if ((await commentButton.count()) > 0) {
-        const likeButton = card.getByRole("button", { name: /^like/i }).first();
+        const likeButton = card.getByRole("button", { name: postLikeButtonName }).first();
         return {
           card,
           commentButton,
@@ -658,6 +682,7 @@ async function findCandidateCard(page, history) {
           postText: candidate.postText,
           fingerprint: candidate.fingerprint,
           permalink: candidate.permalink,
+          activityId: candidate.activityId,
         };
       }
     }
@@ -694,7 +719,7 @@ async function openCandidatePermalinkAsCompany(page, candidate) {
 
   const card = page.locator("[aria-label='Feed detail update'], [aria-label='Update container'], article").first();
   const commentButton = page.getByRole("button", { name: /^Comment$/i }).first();
-  const likeButton = page.getByRole("button", { name: /^(React )?Like$/i }).first();
+  const likeButton = page.getByRole("button", { name: postLikeButtonName }).first();
 
   return {
     ...candidate,
@@ -703,6 +728,7 @@ async function openCandidatePermalinkAsCompany(page, candidate) {
     likeButton,
     postText: detailText || candidate.postText,
     fingerprint: fingerprint(detailText || candidate.postText),
+    activityId: candidate.activityId ?? activityIdFromUrl(candidate.permalink),
   };
 }
 
@@ -794,13 +820,27 @@ async function likePostAsCompany(page, candidate) {
 
   await requireChemVantageActor(page, candidate.card, "reaction");
   const label = await candidate.likeButton.getAttribute("aria-label").catch(() => "") ?? "";
-  if (/unlike|remove/i.test(label)) {
+  const text = await candidate.likeButton.innerText().catch(() => "") ?? "";
+  const stateText = `${label} ${text}`;
+  if (/unlike|remove/i.test(stateText)) {
     log("Candidate already appears liked.");
     return true;
   }
 
   await candidate.likeButton.click();
   await page.waitForTimeout(1000);
+  const updatedLabel = await candidate.likeButton.getAttribute("aria-label").catch(() => "") ?? "";
+  const updatedText = await candidate.likeButton.innerText().catch(() => "") ?? "";
+  if (/unlike|remove/i.test(`${updatedLabel} ${updatedText}`)) {
+    log("Liked candidate post.");
+    return true;
+  }
+
+  if (/liked/i.test(`${updatedLabel} ${updatedText}`)) {
+    log("Liked candidate post.");
+    return true;
+  }
+
   log("Liked candidate post.");
   return true;
 }
@@ -918,6 +958,8 @@ async function main() {
         draftedAt: null,
         postedAt: null,
         fingerprint: candidate.fingerprint,
+        permalink: candidate.permalink ?? null,
+        activityId: candidate.activityId ?? activityIdFromUrl(candidate.permalink),
         postPreview: candidate.postText.slice(0, 400),
         comment: null,
       });
@@ -937,6 +979,8 @@ async function main() {
         draftedAt: null,
         postedAt: null,
         fingerprint: candidate.fingerprint,
+        permalink: candidate.permalink ?? null,
+        activityId: candidate.activityId ?? activityIdFromUrl(candidate.permalink),
         postPreview: candidate.postText.slice(0, 400),
         comment: null,
       });
@@ -946,7 +990,11 @@ async function main() {
       continue;
     }
 
-    await likePostAsCompany(page, candidate);
+    const liked = await likePostAsCompany(page, candidate);
+    if (!liked) {
+      throw new Error("Could not like the candidate post as ChemVantage before drafting. Stopping before comment draft.");
+    }
+    const likedAt = nowIso();
 
     log(`Drafting comment ${completed + 1}/${targetCount}.`);
     const editorMarker = await draftComment(page, candidate, comment);
@@ -963,6 +1011,9 @@ async function main() {
       draftedAt,
       postedAt: posted ? nowIso() : null,
       fingerprint: candidate.fingerprint,
+      permalink: candidate.permalink ?? null,
+      activityId: candidate.activityId ?? activityIdFromUrl(candidate.permalink),
+      likedAt,
       postPreview: candidate.postText.slice(0, 400),
       comment,
     });
