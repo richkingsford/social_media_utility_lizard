@@ -13,6 +13,7 @@ const gongPath = path.join(repoRoot, "gong.mp3");
 const historyPath = path.join(repoRoot, "data", "comment-history.json");
 const logPath = path.join(repoRoot, "data", "daily-phase2-comments.log");
 const trainingPath = path.join(repoRoot, "post-training-examples.json");
+const commentCollectionPath = path.join(repoRoot, "commentCollection.txt");
 const cdpUrl = process.argv.slice(2).find((arg) => !arg.startsWith("--")) || "http://localhost:9222";
 const bundledPlaywrightPath = "C:\\Users\\rking\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\node_modules\\playwright";
 const countArg = process.argv.find((arg) => arg.startsWith("--count="));
@@ -39,6 +40,10 @@ const searchTerms = termArg
   : defaultSearchTerms;
 const reminderMs = 90 * 1000;
 const maxGongs = 3;
+const companyActorName = "ChemVantage";
+const companyActorId = "2871694";
+const openAiApiKey = process.env.OPENAI_API_KEY;
+const openAiModel = process.env.OPENAI_MODEL || "gpt-4.1-mini";
 
 function nowIso() {
   return new Date().toISOString();
@@ -79,13 +84,22 @@ async function writeHistory(history) {
 
 async function readTrainingExamples() {
   const raw = await readFile(trainingPath, "utf8").catch(() => null);
-  if (!raw) return { green: [], red: [] };
+  const styleRaw = await readFile(commentCollectionPath, "utf8").catch(() => "");
+  const style = styleRaw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!raw) return { green: style, red: [], style };
 
   const parsed = JSON.parse(raw);
   const examples = Array.isArray(parsed.examples) ? parsed.examples : [];
   return {
-    green: examples.filter((example) => example.quality === "green").map((example) => example.text).filter(Boolean),
+    green: [
+      ...style,
+      ...examples.filter((example) => example.quality === "green").map((example) => example.text).filter(Boolean),
+    ],
     red: examples.filter((example) => example.quality === "red").map((example) => example.text).filter(Boolean),
+    style,
   };
 }
 
@@ -128,6 +142,9 @@ function extractPostBody(postText) {
   const followMatch = text.match(/(?:now|\d+\s*(?:s|m|h|d|w|mo|yr)s?)\s*•\s*(?:edited\s*•\s*)?follow\s+(.+)$/i);
   const afterFollow = followMatch?.[1] ?? text.split(/\s+Follow\s+/i).pop() ?? text;
   return afterFollow
+    .replace(/\bReactions?\s+Like\s+Comment\s+Repost\b.*$/i, "")
+    .replace(/\bLike\s+Comment\s+Repost\s+Comment as\b.*$/i, "")
+    .replace(/\bCurrent selected sort order\b.*$/i, "")
     .replace(/\b(?:\d+\s+)?comments?\b.*$/i, "")
     .replace(/\b(?:\d+\s+)?reposts?\b.*$/i, "")
     .replace(/\b(Like|Open reactions menu|Comment|Repost|Send|Follow|Connect)\b.*$/i, "")
@@ -152,138 +169,391 @@ function hasAny(text, words) {
 }
 
 function isHiringOrRolePost(text) {
-  return hasAny(text, [
+  const lower = text.toLowerCase();
+  const hiringPhrases = [
     "we're hiring",
     "we are hiring",
     "i'm hiring",
+    "i am hiring",
     "now hiring",
     "hiring ",
     "hiring:",
+    "#hiring",
+    "hiringalert",
     "job opening",
     "job opportunity",
+    "career opportunity",
     "leadership opportunity",
     "open role",
+    "this role",
     "open position",
+    "position available",
     "we're expanding our team",
     "we are expanding our team",
+    "expanding our team",
     "join our team",
+    "join us",
+    "we're looking for",
+    "we are looking for",
+    "looking for a ",
+    "seeking a ",
+    "seeking an ",
+    "seeking applicants",
+    "accepting applications",
     "apply now",
+    "apply today",
+    "apply by",
+    "applications are open",
     "candidate",
+    "candidates",
     "recruiter",
+    "recruiting",
+    "recruitment",
     "vacancy",
     "position:",
+    "role:",
+    "resume",
+    "cv ",
+    "salary",
+    "compensation",
+    "full-time",
+    "part-time",
+    "hybrid role",
+    "remote role",
+    "verified job",
+  ];
+
+  if (hasAny(lower, hiringPhrases)) return true;
+
+  const hiringPatterns = [
+    /\b(job|career|employment)\s+(post|posting|alert|listing|opening|opportunity)\b/i,
+    /\b(open|available|vacant)\s+(role|position|job)\b/i,
+    /\b(role|position|job)\s+(is|now)\s+(open|available|live)\b/i,
+    /\b(send|submit)\s+(your\s+)?(resume|cv|application)\b/i,
+    /\b(apply|applications?)\s+(here|now|today|by|through|at)\b/i,
+    /\b(we|i)\s+(need|want|seek)\s+(a|an)\s+[\w -]{2,40}\b/i,
+  ];
+  return hiringPatterns.some((pattern) => pattern.test(text));
+}
+
+function isPromotionalOrEventPost(text) {
+  const lower = text.toLowerCase();
+  return hasAny(lower, [
+    "register now",
+    "sign up",
+    "free webinar",
+    "webinar",
+    "book a demo",
+    "schedule a demo",
+    "limited seats",
+    "early bird",
+    "discount code",
+    "promo code",
+    "sponsored",
   ]);
 }
 
-function buildPrompt(body) {
+function topicSignals(body) {
   const lower = body.toLowerCase();
-  if (hasAny(lower, ["screen time", "screens", "device", "technology is being used"])) {
-    return "Where have you seen screen time help learning instead of just filling time?";
-  }
-  if (hasAny(lower, ["hiring", "job", "role", "candidate", "career", "leadership opportunity"])) {
-    return "What skill tells you someone can turn access into real learning outcomes?";
-  }
-  if (hasAny(lower, ["robot", "robotics", "programming"])) {
-    return "What robotics task have you seen turn curiosity into persistence?";
-  }
-  if (hasAny(lower, ["critical thinking", "logic", "reasoning"])) {
-    return "What kind of question best reveals whether a student is reasoning or just repeating?";
-  }
-  if (hasAny(lower, ["chem", "stem", "science", "lab", "physics", "biology"])) {
-    return "What everyday object has made a hard STEM idea click for you?";
-  }
-  if (hasAny(lower, ["ai", "artificial intelligence", "automation", "adaptive"])) {
-    return "Where do you think AI should slow students down instead of speeding them up?";
-  }
-  if (hasAny(lower, ["teacher", "classroom", "student", "curriculum", "assessment"])) {
-    return "What teacher instinct do you wish more tools were designed to support?";
-  }
-  if (hasAny(lower, ["platform", "product", "tool", "software", "edtech"])) {
-    return "What learning behavior should the tool protect, even when growth metrics push the other way?";
-  }
-  return "What is the concrete learning moment you would want this to change?";
+  const signals = [];
+  const add = (key, words) => {
+    if (hasAny(lower, words)) signals.push(key);
+  };
+
+  add("screen time", ["screen time", "screen engagement", "screens", "device", "tablet", "technology is being used"]);
+  add("hybrid learning", ["hybrid learning", "hybrid classroom", "blended learning", "flexible learning"]);
+  add("assessment", ["assessment", "grading", "rubric", "feedback", "grades", "formative"]);
+  add("robotics", ["robot", "robotics", "programming", "sensor", "maze"]);
+  add("chemistry", ["chemistry", "chemical", "molecule", "lab", "reaction", "vanillin", "safety"]);
+  add("critical thinking", ["critical thinking", "logic", "reasoning", "argument", "problem solving"]);
+  add("ai", ["ai", "artificial intelligence", "automation", "adaptive", "chatgpt"]);
+  add("project-based learning", ["project based", "project-based", "pbl", "real work", "authentic"]);
+  add("teacher practice", ["teacher", "classroom", "student", "curriculum", "lesson"]);
+  add("edtech product", ["platform", "product", "tool", "software", "edtech", "dashboard"]);
+  return signals;
 }
 
-function buildComment(postText, training = { green: [], red: [] }) {
+function hasRelevantEducationSignal(body) {
+  return topicSignals(body).length > 0 || hasAny(body.toLowerCase(), [
+    "learning",
+    "education",
+    "educator",
+    "students",
+    "teach",
+    "teaching",
+    "school",
+    "classroom",
+    "stem",
+  ]);
+}
+
+function cleanFocusPhrase(sentence) {
+  return sentence
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[#@][\w-]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 180);
+}
+
+function sentencesFromBody(body) {
+  return body
+    .split(/(?<=[.!?])\s+|\s+[|]\s+/)
+    .map((sentence) => cleanFocusPhrase(sentence))
+    .filter((sentence) => sentence.split(/\s+/).length >= 6);
+}
+
+function quoteFromSentence(sentence, wantedWords = 6) {
+  const words = sentence
+    .replace(/^["'“”]+|["'“”.,!?;:]+$/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length < 5) return null;
+  return words.slice(0, Math.min(wantedWords, words.length)).join(" ");
+}
+
+function quoteMatchingPhrase(body, phrases) {
+  for (const phrase of phrases) {
+    const pattern = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    const match = body.match(pattern);
+    if (match) return match[0].split(/\s+/).slice(0, 6).join(" ");
+  }
+  return null;
+}
+
+function quoteForPoint(body, point, signals) {
+  const phraseQuote = quoteMatchingPhrase(body, [
+    "equate screen engagement with learning",
+    "limiting screen time in classrooms",
+    "screen time in classrooms",
+    "technology is being used",
+    "foundational skills like attention",
+    "too many tools",
+    "not enough impact",
+    "not built for real",
+    "student-facing screen time",
+    "hybrid learning",
+    "artificial intelligence",
+    "personalized AI",
+    "chemistry safety",
+    "critical thinking",
+    "project based learning",
+    "project-based learning",
+  ]);
+  if (phraseQuote) return phraseQuote;
+
+  const sentences = sentencesFromBody(body);
+  const pointWords = point.toLowerCase().split(/\s+/).filter((word) => word.length >= 5);
+  const matchingSentence =
+    sentences.find((sentence) => {
+      const sentenceLower = sentence.toLowerCase();
+      return pointWords.some((word) => sentenceLower.includes(word));
+    })
+    ?? sentences.find((sentence) => {
+      const sentenceLower = sentence.toLowerCase();
+      if (signals.includes("screen time")) return /screen|technology|device|learning/.test(sentenceLower);
+      if (signals.includes("ai")) return /\bai\b|artificial intelligence|feedback|student/.test(sentenceLower);
+      if (signals.includes("chemistry")) return /chem|lab|safety|molecule|reaction/.test(sentenceLower);
+      if (signals.includes("robotics")) return /robot|programming|sensor/.test(sentenceLower);
+      if (signals.includes("assessment")) return /assessment|grade|rubric|feedback/.test(sentenceLower);
+      return /learning|students|teacher|classroom/.test(sentenceLower);
+    })
+    ?? sentences[0];
+
+  return matchingSentence ? quoteFromSentence(matchingSentence) : null;
+}
+
+function parseResponseText(response) {
+  if (typeof response.output_text === "string") return response.output_text;
+  const parts = [];
+  for (const item of response.output ?? []) {
+    for (const content of item.content ?? []) {
+      if (typeof content.text === "string") parts.push(content.text);
+    }
+  }
+  return parts.join("\n").trim();
+}
+
+function normalizeForQuote(text) {
+  return text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+}
+
+function quoteAppearsInPost(quote, body) {
+  return normalizeForQuote(body).toLowerCase().includes(normalizeForQuote(quote).toLowerCase());
+}
+
+async function generateAiComment(body, training = { style: [] }) {
+  if (!openAiApiKey) {
+    throw new Error("OPENAI_API_KEY is not set, so Phase 2 cannot generate AI comments.");
+  }
+
+  const styleExamples = (training.style ?? []).slice(0, 6).join("\n");
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${openAiApiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: openAiModel,
+      input: [
+        {
+          role: "system",
+          content: [
+            "You draft concise LinkedIn comments for ChemVantage.",
+            "Return only valid JSON.",
+            "The comment must start with a direct quote in double quotes.",
+            "The quote must be copied word-for-word from the original post and should be 5 or 6 words.",
+            "After the quote, write: I agree about the ...",
+            "Then add one specific, original, insightful sentence directly about the quoted idea.",
+            "Avoid generic edtech language, repeated templates, praise without substance, and broad questions.",
+            "Do not mention ChemVantage unless the original post directly invites product discussion.",
+          ].join(" "),
+        },
+        {
+          role: "user",
+          content: [
+            "High-quality style examples:",
+            styleExamples || "(none)",
+            "",
+            "Original LinkedIn post:",
+            body,
+            "",
+            "Return JSON with keys: quote, point, insight.",
+          ].join("\n"),
+        },
+      ],
+      text: {
+        format: {
+          type: "json_schema",
+          name: "linkedin_comment",
+          strict: true,
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            required: ["quote", "point", "insight"],
+            properties: {
+              quote: { type: "string" },
+              point: { type: "string" },
+              insight: { type: "string" },
+            },
+          },
+        },
+      },
+      max_output_tokens: 220,
+    }),
+  });
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(`OpenAI comment generation failed: ${payload?.error?.message ?? response.statusText}`);
+  }
+
+  const raw = parseResponseText(payload);
+  const parsed = JSON.parse(raw);
+  const quote = normalizeForQuote(parsed.quote ?? "").replace(/^"|"$/g, "");
+  const point = normalizeForQuote(parsed.point ?? "");
+  const insight = normalizeForQuote(parsed.insight ?? "");
+
+  if (!quoteAppearsInPost(quote, body)) {
+    throw new Error(`AI returned a quote that was not found in the post: "${quote}"`);
+  }
+  if (quote.split(/\s+/).length < 4 || quote.split(/\s+/).length > 8) {
+    throw new Error(`AI returned a quote with the wrong length: "${quote}"`);
+  }
+  if (!point || !insight) {
+    throw new Error("AI returned an incomplete comment.");
+  }
+
+  return `"${quote}" I agree about the ${point}. ${insight}`;
+}
+
+function concretePoint(body, signals) {
+  const lower = body.toLowerCase();
+
+  if (lower.includes("equate screen engagement with learning")) return "screen engagement being mistaken for learning";
+  if (lower.includes("parent pushback") && lower.includes("screen")) return "parent pushback on classroom screen time";
+  if (lower.includes("too many tools") || lower.includes("not enough impact")) return "too many tools and not enough impact";
+  if (lower.includes("not built for real")) return "tools that are not built for real classroom conditions";
+  if (lower.includes("foundational skills")) return "protecting foundational skills from passive screen time";
+  if (lower.includes("student-facing screen time")) return "student-facing screen time doing the least for students who need hands-on interaction";
+  if (lower.includes("implementation") && lower.includes("impact")) return "implementation mattering more than the tool list";
+  if (lower.includes("hybrid learning") || lower.includes("blended learning")) return "hybrid learning needing to feel like real work";
+
+  if (signals.includes("ai")) {
+    if (lower.includes("feedback")) return "AI being useful only when it improves feedback";
+    if (lower.includes("personalized")) return "personalized AI needing a clear learning target";
+    return "AI changing the work students actually do";
+  }
+
+  if (signals.includes("chemistry")) {
+    if (lower.includes("safety")) return "chemistry safety needing frequent small reminders";
+    if (lower.includes("lab")) return "lab work making chemistry visible";
+    if (lower.includes("molecule")) return "molecules becoming easier to understand through concrete examples";
+    return "chemistry becoming memorable when students can connect it to something concrete";
+  }
+
+  if (signals.includes("robotics")) return "robotics giving students physical feedback on their ideas";
+  if (signals.includes("critical thinking")) return "critical thinking needing evidence, not just vocabulary";
+  if (signals.includes("assessment")) return "assessment making expectations visible before the grade";
+  if (signals.includes("project-based learning")) return "projects needing real constraints";
+  if (signals.includes("screen time")) return "screen time needing a clear learning purpose";
+  if (signals.includes("teacher practice")) return "teacher judgment staying central while tools support the work";
+  if (signals.includes("edtech product")) return "edtech needing to protect the learning moment";
+
+  const focus = cleanFocusPhrase(firstUsefulSentence(body)).toLowerCase();
+  if (focus.length >= 25 && focus.length <= 140) return focus;
+  return null;
+}
+
+function insightForPoint(point, body, signals) {
+  const lower = body.toLowerCase();
+
+  if (point.includes("screen engagement")) {
+    return "A useful screen should reveal thinking the teacher can respond to, not just produce a quiet student and a completed activity.";
+  }
+  if (point.includes("parent pushback") || point.includes("screen time")) {
+    return "The healthiest response is not less technology by default; it is clearer evidence of when the screen is doing something a teacher or hands-on task cannot do better.";
+  }
+  if (point.includes("too many tools") || point.includes("implementation")) {
+    return "The hard part is usually not buying the tool; it is deciding which classroom routine the tool is allowed to change.";
+  }
+  if (point.includes("real classroom conditions")) {
+    return "A product that saves time only after teachers redesign their week is often solving the vendor's problem before it solves the teacher's.";
+  }
+  if (point.includes("foundational skills")) {
+    return "Those skills are built through timing, repetition, and adult response; software can support that loop, but it should not pretend to replace it.";
+  }
+  if (point.includes("hybrid learning")) {
+    return "The best hybrid design still has students practicing judgment, collaboration, and revision instead of just consuming the same lesson from a different chair.";
+  }
+  if (signals.includes("ai")) {
+    return "The useful test is whether the student leaves with better questions or better feedback, not just a cleaner first draft.";
+  }
+  if (signals.includes("chemistry")) {
+    return "Chemistry sticks when students can attach the vocabulary to a smell, surface, hazard, material, or measurement they can actually picture.";
+  }
+  if (signals.includes("robotics")) {
+    return "That physical feedback loop is underrated; a bad turn or missed sensor reading makes debugging feel like discovery instead of correction.";
+  }
+  if (signals.includes("critical thinking")) {
+    return "The design move I trust most is asking students to make a claim first, then giving them a reason to revise it.";
+  }
+  if (signals.includes("assessment")) {
+    return "A rubric is most valuable before students start, when it can shape decisions instead of merely explain a score.";
+  }
+  if (signals.includes("project-based learning") || lower.includes("real world")) {
+    return "The real learning usually appears when the constraint forces students to choose, defend, and revise instead of just decorate an answer.";
+  }
+  return "The practical test is whether it changes what students do in the next ten minutes, not just whether the idea sounds right in a meeting.";
+}
+
+async function buildComment(postText, training = { green: [], red: [], style: [] }) {
   const body = extractPostBody(postText);
   if (body.length < 120 || !isProbablyEnglish(body)) return null;
+  if (!hasRelevantEducationSignal(body) || isPromotionalOrEventPost(body)) return null;
 
-  const lower = body.toLowerCase();
-  const focus = firstUsefulSentence(body);
-  const prompt = buildPrompt(body);
-  const greenBias = training.green.length > training.red.length ? "specific" : "plain";
-
-  if (hasAny(lower, ["screen time", "screens", "device", "technology is being used"])) {
-    return [
-      "The screen-time question is strongest when it moves past minutes and asks what kind of attention the tool is creating.",
-      "A tablet can be a worksheet with a battery, or it can make thinking visible in a way paper cannot.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["ai", "artificial intelligence", "automation", "adaptive"])) {
-    return [
-      "AI in education gets much more useful when it is treated as a way to shape student attention, not just generate faster answers.",
-      "The hard design question is whether the tool helps a learner wrestle with the idea long enough for it to stick.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["robot", "robotics", "programming"])) {
-    return [
-      "Robotics works because the feedback is physical: the student can see whether their idea survives contact with the floor, the sensor, or the maze.",
-      "That makes persistence feel less abstract than a grade and more like debugging a tiny piece of reality.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["tool overload", "too many tools", "not enough impact", "implementation"])) {
-    return [
-      "The tool-overload problem is really an attention problem wearing an IT costume.",
-      "Districts do not need more dashboards as much as they need fewer places where teacher intent gets diluted.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["bad", "no edtech", "movement", "screen"])) {
-    return [
-      "The anti-edtech argument gets more useful when it stops being a verdict and becomes a design test.",
-      "The question is not whether technology belongs in learning, but which parts of learning it protects or distorts.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["losses", "lost their jobs", "failure", "meltdown", "financial"])) {
-    return [
-      "The uncomfortable lesson in edtech failures is that learning value and business momentum can drift apart for a long time before anyone admits it.",
-      "A company can scale activity without scaling trust, outcomes, or good incentives.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["chem", "stem", "science", "lab", "physics", "biology"])) {
-    return [
-      "The strongest STEM teaching usually starts with something concrete enough for a student to argue with.",
-      "Once an everyday object carries the abstraction, the vocabulary has somewhere to land.",
-      prompt,
-    ].join("\n");
-  }
-
-  if (hasAny(lower, ["teacher", "classroom", "student", "curriculum", "assessment"])) {
-    return [
-      "This is where edtech gets interesting to me: not replacing the teacher's move, but making the right move easier to see in the moment.",
-      "A good tool should preserve productive struggle instead of sanding it away.",
-      prompt,
-    ].join("\n");
-  }
-
-  return [
-    greenBias === "specific"
-      ? `The useful test is whether it changes the learning moment described here, not whether it sounds good as a product category. ${focus ? `The line I would anchor on is: "${focus}"` : ""}`.trim()
-      : "The useful test for this is whether it changes a real learning moment, not just whether the idea sounds good in a product update.",
-    "Students remember the object, argument, or moment that made the abstraction feel real.",
-    prompt,
-  ].join("\n");
+  return generateAiComment(body, training);
 }
 
 async function getLinkedInPage(browser) {
@@ -309,7 +579,11 @@ async function assertNoPostComposer(page) {
 }
 
 async function openSearch(page, searchTerm) {
-  const url = `https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent(searchTerm)}`;
+  const params = new URLSearchParams({
+    keywords: searchTerm,
+    actorCompanyId: companyActorId,
+  });
+  const url = `https://www.linkedin.com/search/results/content/?${params.toString()}`;
   log(`Searching LinkedIn content for "${searchTerm}".`);
   await page.bringToFront();
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 60000 });
@@ -355,7 +629,11 @@ async function findCandidateCard(page, history) {
 
           const fp = fingerprintText(text);
           if (!fp || usedSet.has(fp)) return null;
-          return { el, text, fp, y: rect.y };
+          const permalink = Array.from(el.querySelectorAll("a[href]"))
+            .map((anchor) => anchor.href)
+            .find((href) => /\/feed\/update\/urn:li:activity:\d+\/?/i.test(href));
+          if (!permalink) return null;
+          return { el, text, fp, y: rect.y, permalink };
         })
         .filter(Boolean)
         .sort((a, b) => a.y - b.y);
@@ -365,14 +643,22 @@ async function findCandidateCard(page, history) {
 
       const marker = `candidate-${Date.now()}-${Math.round(Math.random() * 100000)}`;
       chosen.el.setAttribute("data-codex-comment-candidate", marker);
-      return { marker, postText: chosen.text, fingerprint: chosen.fp };
+      return { marker, postText: chosen.text, fingerprint: chosen.fp, permalink: chosen.permalink };
     }, Array.from(used));
 
     if (candidate) {
       const card = page.locator(`[data-codex-comment-candidate="${candidate.marker}"]`).first();
       const commentButton = card.getByRole("button", { name: /comment/i }).first();
       if ((await commentButton.count()) > 0) {
-        return { card, commentButton, postText: candidate.postText, fingerprint: candidate.fingerprint };
+        const likeButton = card.getByRole("button", { name: /^like/i }).first();
+        return {
+          card,
+          commentButton,
+          likeButton,
+          postText: candidate.postText,
+          fingerprint: candidate.fingerprint,
+          permalink: candidate.permalink,
+        };
       }
     }
 
@@ -383,9 +669,146 @@ async function findCandidateCard(page, history) {
   return null;
 }
 
-async function draftComment(page, commentButton, comment) {
-  await commentButton.click();
+async function openCandidatePermalinkAsCompany(page, candidate) {
+  if (!candidate.permalink) {
+    log("Candidate has no permalink; using search-result card in place.");
+    return candidate;
+  }
+
+  const url = new URL(candidate.permalink);
+  url.searchParams.set("actorCompanyId", companyActorId);
+  log(`Opening candidate permalink as ${companyActorName}.`);
+  await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 60000 });
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(3500);
+
+  const detailText = await page.evaluate(() => {
+    const normalizeText = (text) => (text || "").replace(/\r/g, "").replace(/\s+/g, " ").trim();
+    const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    const containers = Array.from(document.querySelectorAll("[aria-label='Feed detail update'], [aria-label='Update container'], article, main div"))
+      .filter((el) => visible(el))
+      .map((el) => normalizeText(el.innerText))
+      .filter((text) => /^feed (detail update|post)/i.test(text) || text.includes("Comment as ChemVantage"));
+    return containers.sort((a, b) => b.length - a.length)[0] ?? normalizeText(document.body.innerText);
+  });
+
+  const card = page.locator("[aria-label='Feed detail update'], [aria-label='Update container'], article").first();
+  const commentButton = page.getByRole("button", { name: /^Comment$/i }).first();
+  const likeButton = page.getByRole("button", { name: /^(React )?Like$/i }).first();
+
+  return {
+    ...candidate,
+    card,
+    commentButton,
+    likeButton,
+    postText: detailText || candidate.postText,
+    fingerprint: fingerprint(detailText || candidate.postText),
+  };
+}
+
+async function clickMenuOptionByText(page, optionText) {
+  const clicked = await page.evaluate((targetText) => {
+    const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    const textOf = (el) => (el.innerText || el.textContent || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+    const options = Array.from(document.querySelectorAll("button, [role='button'], [role='option'], li, div"));
+    const option = options.find((el) => visible(el) && textOf(el).toLowerCase().includes(targetText.toLowerCase()));
+    if (!option) return false;
+    option.click();
+    return true;
+  }, optionText);
+
+  if (clicked) await page.waitForTimeout(1200);
+  return clicked;
+}
+
+async function selectChemVantageActor(page, scope, actionName) {
+  const actorAlreadySelected = await page.evaluate((actor) => {
+    const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    const textOf = (el) => (el.innerText || el.textContent || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+    return Array.from(document.querySelectorAll("button, [role='button'], [aria-label]"))
+      .filter(visible)
+      .some((el) => textOf(el).toLowerCase().includes(actor.toLowerCase()));
+  }, companyActorName);
+  if (actorAlreadySelected) {
+    log(`${actionName} actor already appears to be ${companyActorName}.`);
+    return true;
+  }
+
+  const actorButtons = [
+    scope.locator(`button[aria-label*="${companyActorName}"], [role="button"][aria-label*="${companyActorName}"]`).first(),
+    scope.locator("button, [role='button']").filter({ hasText: /commenting as|reacting as|as rich|rich kingsford|profile|identity/i }).first(),
+    page.locator("button, [role='button']").filter({ hasText: /commenting as|reacting as|as rich|rich kingsford|profile|identity/i }).first(),
+    page.locator("button[aria-label*='Commenting as'], button[aria-label*='Reacting as'], button[aria-label*='profile'], [role='button'][aria-label*='Commenting as'], [role='button'][aria-label*='Reacting as']").first(),
+  ];
+
+  for (const button of actorButtons) {
+    if ((await button.count()) === 0) continue;
+    try {
+      await button.click({ timeout: 3000 });
+      await page.waitForTimeout(1000);
+      if (await clickMenuOptionByText(page, companyActorName)) {
+        log(`Selected ${companyActorName} as ${actionName} actor.`);
+        return true;
+      }
+    } catch {
+      // Try the next possible actor control.
+    }
+  }
+
+  log(`Could not confirm ${companyActorName} as ${actionName} actor; continuing only if LinkedIn already defaults to the company.`);
+  return actorAlreadySelected;
+}
+
+async function hasChemVantageActor(page) {
+  return page.evaluate((actor) => {
+    const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    const textOf = (el) => (el.innerText || el.textContent || el.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
+    return Array.from(document.querySelectorAll("button, [role='button'], [aria-label], form, div"))
+      .filter(visible)
+      .some((el) => textOf(el).toLowerCase().includes(actor.toLowerCase()));
+  }, companyActorName);
+}
+
+async function requireChemVantageActor(page, scope, actionName) {
+  if (await selectChemVantageActor(page, scope, actionName)) return;
+
+  await playGong();
+  log(`Please switch the ${actionName} actor to ${companyActorName} in LinkedIn. Waiting up to ${Math.round(reminderMs / 1000)} seconds.`);
+  const deadline = Date.now() + reminderMs;
+  while (Date.now() < deadline) {
+    if (await hasChemVantageActor(page)) {
+      log(`Confirmed ${companyActorName} as ${actionName} actor.`);
+      return;
+    }
+    await page.waitForTimeout(2000);
+  }
+
+  throw new Error(`Could not confirm ${companyActorName} as the LinkedIn ${actionName} actor.`);
+}
+
+async function likePostAsCompany(page, candidate) {
+  if (!candidate.likeButton || (await candidate.likeButton.count()) === 0) {
+    log("No visible Like button found for this candidate.");
+    return false;
+  }
+
+  await requireChemVantageActor(page, candidate.card, "reaction");
+  const label = await candidate.likeButton.getAttribute("aria-label").catch(() => "") ?? "";
+  if (/unlike|remove/i.test(label)) {
+    log("Candidate already appears liked.");
+    return true;
+  }
+
+  await candidate.likeButton.click();
+  await page.waitForTimeout(1000);
+  log("Liked candidate post.");
+  return true;
+}
+
+async function draftComment(page, candidate, comment) {
+  await candidate.commentButton.click();
   await page.waitForTimeout(1200);
+  await requireChemVantageActor(page, candidate.card, "comment");
 
   const editor = page
     .locator("div[contenteditable='true'][role='textbox'][aria-label*='comment'], div[contenteditable='true'][role='textbox'], div[contenteditable='true']")
@@ -460,12 +883,15 @@ async function main() {
   const history = await readHistory();
   const training = await readTrainingExamples();
   const page = await getLinkedInPage(browser);
+  page.on("dialog", async (dialog) => {
+    await dialog.accept().catch(() => {});
+  });
 
   await assertNoPostComposer(page);
 
   let completed = 0;
   let skipped = 0;
-  let termIndex = 0;
+  let termIndex = Math.floor(Math.random() * searchTerms.length);
   while (completed < targetCount) {
     let candidate = null;
     let activeTerm = null;
@@ -480,6 +906,8 @@ async function main() {
       log(`No unused commentable search result found across ${searchTerms.length} search terms.`);
       break;
     }
+
+    candidate = await openCandidatePermalinkAsCompany(page, candidate);
 
     if (isHiringOrRolePost(extractPostBody(candidate.postText))) {
       skipped += 1;
@@ -499,7 +927,7 @@ async function main() {
       continue;
     }
 
-    const comment = buildComment(candidate.postText, training);
+    const comment = await buildComment(candidate.postText, training);
     if (!comment) {
       skipped += 1;
       history.comments.push({
@@ -518,8 +946,10 @@ async function main() {
       continue;
     }
 
+    await likePostAsCompany(page, candidate);
+
     log(`Drafting comment ${completed + 1}/${targetCount}.`);
-    const editorMarker = await draftComment(page, candidate.commentButton, comment);
+    const editorMarker = await draftComment(page, candidate, comment);
 
     const draftedAt = nowIso();
     const result = await waitForManualCommentPost(page, comment, editorMarker);

@@ -23,6 +23,7 @@ const linkedInComposerUrl =
 const mode = process.argv.includes("--mark-posted") ? "mark-posted" : "draft";
 const assumeComposerOpen = process.argv.includes("--assume-open");
 const gongOnly = process.argv.includes("--gong-only");
+const phase1Only = process.argv.includes("--phase1-only");
 const composerWaitMs = 30 * 1000;
 const postReminderMs = 90 * 1000;
 const maxPostGongs = 3;
@@ -207,13 +208,18 @@ async function loadCandidatePosts(collection) {
 }
 
 function nextAvailablePost(collection, candidates) {
-  return candidates.find((post) => {
+  const eligiblePosts = candidates.filter((post) => {
     const id = postId(post);
     const text = postText(post);
     if (!id || !text) return false;
     if (post.postedAt || post.draftedAt || isPosted(collection, id)) return false;
     return !post.status || ["ready", "queued", "new"].includes(String(post.status).toLowerCase());
   });
+
+  if (eligiblePosts.length === 0) return null;
+  const selectedIndex = Math.floor(Math.random() * eligiblePosts.length);
+  log(`Randomly selected 1 of ${eligiblePosts.length} eligible unused posts.`);
+  return eligiblePosts[selectedIndex];
 }
 
 function latestDraftedPost(collection) {
@@ -552,6 +558,10 @@ async function main() {
   });
   await writeCollection(collection);
   log(`Marked ${trackedPost.id} as posted.`);
+  if (phase1Only) {
+    log("Phase 1 complete; skipping phase 2 because --phase1-only was provided.");
+    return;
+  }
   await runPhase2(defaultCdpUrl);
 }
 

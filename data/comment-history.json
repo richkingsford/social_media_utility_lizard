@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-04-29T15:54:31.215Z",
+  "lastUpdated": "2026-05-06T16:58:17.112Z",
   "comments": [
     {
       "id": "comment-1777407956174",
@@ -201,6 +201,36 @@
       "fingerprint": "feed post ali cho 3rd director uw stars 2w edited follow we re hiring the uw stars program is looking for an engineering education specialist with a focus on chemistry this is a great role for educators interested in mak",
       "postPreview": "Feed post Ali Cho • 3rd+ Director | UW STARS 2w • Edited • Follow 📣 We're hiring! The UW STARS Program is looking for an Engineering Education Specialist with a focus on chemistry. This is a great role for educators interested in making an impact through community-based learning and the holistic development of students. We're a highly collaborative and innovative team working closely with partner",
       "comment": null
+    },
+    {
+      "id": "comment-1778084669253",
+      "term": "edtech",
+      "status": "skipped-hiring-role",
+      "draftedAt": null,
+      "postedAt": null,
+      "fingerprint": "feed post my nguyen 3rd chief communications officer at digital promise 2h edited follow our team is hiring a director of communications in this role you will lead the communications strategy for digital promise s powerf",
+      "postPreview": "Feed post My Nguyen • 3rd+ Chief Communications Officer at Digital Promise 2h • Edited • Follow Our team is hiring a Director of Communications! In this role, you will lead the communications strategy for Digital Promise's Powerful Learning portfolio and be the bridge that connects complex research and EdTech R&D to real-world practice and actionable advocacy. What we're looking for: ⭐ A human-cen",
+      "comment": null
+    },
+    {
+      "id": "comment-1778085383001",
+      "term": "education technology",
+      "status": "erased",
+      "draftedAt": "2026-05-06T16:34:39.076Z",
+      "postedAt": null,
+      "fingerprint": "feed detail update feed post stages learning stages learning 2 016 followers 2 016 followers 1w 1 week ago visible to anyone on or off linkedin something we ve been hearing more often from districts lately parents have b",
+      "postPreview": "Feed detail update Feed post Stages Learning Stages Learning 2,016 followers 2,016 followers 1w • 1 week ago • Visible to anyone on or off LinkedIn Something we’ve been hearing more often from districts lately: parents have been increasingly vocal about limiting screen time in classrooms. In some cases, it’s coming up in meetings. In others, it’s showing up as more questions about how technology i",
+      "comment": "I like this framing because it treats AI as a design constraint, not a magic layer. The durable opportunity is better practice, feedback, and student work.\nWhere have you seen screen time create better thinking instead of just more activity?"
+    },
+    {
+      "id": "comment-1778086697112",
+      "term": "education technology",
+      "status": "erased",
+      "draftedAt": "2026-05-06T16:56:06.303Z",
+      "postedAt": null,
+      "fingerprint": "feed detail update feed post stages learning stages learning 2 016 followers 2 016 followers 1w 1 week ago visible to anyone on or off linkedin something we ve been hearing more often from districts lately parents have b",
+      "postPreview": "Feed detail update Feed post Stages Learning Stages Learning 2,016 followers 2,016 followers 1w • 1 week ago • Visible to anyone on or off LinkedIn Something we’ve been hearing more often from districts lately: parents have been increasingly vocal about limiting screen time in classrooms. In some cases, it’s coming up in meetings. In others, it’s showing up as more questions about how technology i",
+      "comment": "\"limiting screen time in classrooms\" I agree about the AI changing the work students actually do. The useful test is whether the student leaves with better questions or better feedback, not just a cleaner first draft."
     }
   ]
 }

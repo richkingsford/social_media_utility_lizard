@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-05-01T15:39:18.678Z",
+  "lastUpdated": "2026-05-06T16:03:43.879Z",
   "posts": [
     {
       "id": "panda-1",
@@ -42,6 +42,60 @@
       "draftedAt": "2026-05-01T15:37:58.203Z",
       "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\vanilla bean pod.png",
       "postedAt": "2026-05-01T15:39:18.678Z"
+    },
+    {
+      "id": "panda-211",
+      "source": "imageUtility_panda",
+      "sourceIndex": 211,
+      "concept": "clear expectations",
+      "selectedIdea": "Rubric Spreadsheet Laptop",
+      "imagePath": "/generated/rubric spreadsheet laptop.png",
+      "text": "Students perform better when expectations are labeled, not implied. A nutrition label tells you what is in the container before you open it. Good rubrics and prompts should do the same for quality, content, and priorities. What expectation do you now make explicit that you used to assume students would infer?",
+      "status": "posted",
+      "draftedAt": "2026-05-04T15:18:38.996Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\rubric spreadsheet laptop.png",
+      "hashtags": [
+        "#LearningDesign",
+        "#ChemistryTeacher",
+        "#ScienceEducation"
+      ],
+      "postedAt": "2026-05-04T15:18:59.231Z"
+    },
+    {
+      "id": "panda-99",
+      "source": "imageUtility_panda",
+      "sourceIndex": 99,
+      "concept": "triple bond",
+      "selectedIdea": "Triple Braided Rope",
+      "imagePath": "/generated/triple braided rope.png",
+      "text": "Three strands braided together are stronger than three strands side by side — and shorter. A triple bond works the same way: stronger, shorter, and more rigid than a single or double. Students remember bond order when you let them pull on ropes of different braid counts. What concept do you teach by letting students feel the difference?",
+      "status": "posted",
+      "draftedAt": "2026-05-05T15:54:21.031Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\triple braided rope.png",
+      "hashtags": [
+        "#LearningDesign",
+        "#ChemistryTeaching",
+        "#ChemistryTeacher"
+      ],
+      "postedAt": "2026-05-05T15:55:44.446Z"
+    },
+    {
+      "id": "panda-222",
+      "source": "imageUtility_panda",
+      "sourceIndex": 222,
+      "concept": "structured participation",
+      "selectedIdea": "Discussion Name Tent Cards",
+      "imagePath": "/generated/discussion name tent cards.png",
+      "text": "Participation gets easier when the structure helps people connect instead of collide. A zipper works because each tooth has a place and the pattern pulls the whole line together. Class discussion is similar: enough structure to keep movement smooth, enough openness to let real thinking happen. How do you structure participation without making it feel mechanical?",
+      "status": "posted",
+      "draftedAt": "2026-05-06T16:02:46.868Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\discussion name tent cards.png",
+      "hashtags": [
+        "#ActiveLearning",
+        "#ChemVantage",
+        "#STEMEducation"
+      ],
+      "postedAt": "2026-05-06T16:03:43.879Z"
     }
   ],
   "history": [
@@ -101,6 +155,57 @@
       "id": "panda-3",
       "action": "posted",
       "at": "2026-05-01T15:39:18.678Z"
+    },
+    {
+      "id": "panda-211",
+      "action": "drafted",
+      "at": "2026-05-04T15:18:38.996Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\rubric spreadsheet laptop.png",
+      "hashtags": [
+        "#LearningDesign",
+        "#ChemistryTeacher",
+        "#ScienceEducation"
+      ],
+      "preview": "Students perform better when expectations are labeled, not implied. A nutrition label tells you what is in the container"
+    },
+    {
+      "id": "panda-211",
+      "action": "posted",
+      "at": "2026-05-04T15:18:59.231Z"
+    },
+    {
+      "id": "panda-99",
+      "action": "drafted",
+      "at": "2026-05-05T15:54:21.031Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\triple braided rope.png",
+      "hashtags": [
+        "#LearningDesign",
+        "#ChemistryTeaching",
+        "#ChemistryTeacher"
+      ],
+      "preview": "Three strands braided together are stronger than three strands side by side — and shorter. A triple bond works the same "
+    },
+    {
+      "id": "panda-99",
+      "action": "posted",
+      "at": "2026-05-05T15:55:44.446Z"
+    },
+    {
+      "id": "panda-222",
+      "action": "drafted",
+      "at": "2026-05-06T16:02:46.868Z",
+      "attachedImage": "C:\\dev\\imageUtility_panda\\imageUtility_panda\\public\\generated\\discussion name tent cards.png",
+      "hashtags": [
+        "#ActiveLearning",
+        "#ChemVantage",
+        "#STEMEducation"
+      ],
+      "preview": "Participation gets easier when the structure helps people connect instead of collide. A zipper works because each tooth "
+    },
+    {
+      "id": "panda-222",
+      "action": "posted",
+      "at": "2026-05-06T16:03:43.879Z"
     }
   ]
 }

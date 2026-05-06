@@ -2,5 +2,6 @@ node_modules/
 dist/
 artifacts/
 .browser-debug-profile/
+.chrome-debug-profile/
 artifacts-x/edge-remote-debug-profile/
 data/*.log
